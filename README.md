@@ -16,6 +16,8 @@ the product and is passed in.
 
 ## What is in it
 
+- `stdlib_orjson` — the `orjson` interface (`loads`, `dumps`, its options and errors) on
+  the standard library's `json`; each product re-exports it as its top-level `orjson`
 - `tasks` — `spawn()`: fire-and-forget work held strongly until it ends, its
   failure logged; `cancel_all_tasks()` for an orderly shutdown
 - `health` — `HealthMarker(product, service)`: the file a compose healthcheck
