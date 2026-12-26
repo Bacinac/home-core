@@ -22,7 +22,7 @@ class HealthMarker:
     """`/tmp/<product>_healthy_<service>` unless `path` says otherwise."""
 
     def __init__(
-        self, product: str, service: str, *, path: str | os.PathLike | None = None
+        self, product: str, service: str, *, path: str | os.PathLike[str] | None = None
     ) -> None:
         self.product = product
         self.service = service

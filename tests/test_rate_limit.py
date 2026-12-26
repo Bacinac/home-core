@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 
 from home_core import rate_limit
 from home_core.rate_limit import LoginLimits, TokenBucketLimiter, TrustedPeers, forwarded_client
@@ -118,7 +119,7 @@ def test_one_account_is_guarded_across_rotating_clients(clock):
     limits = LoginLimits(TrustedPeers(""))
     for _ in range(10):
         limits.enforce_account("Ivo")
-    with pytest.raises(Exception) as refused:
+    with pytest.raises(HTTPException) as refused:
         limits.enforce_account("IVO ")
     assert refused.value.status_code == 429
     limits.enforce_account("someone-else")

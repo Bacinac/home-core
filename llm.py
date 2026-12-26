@@ -158,7 +158,7 @@ def _error_detail(r: httpx.Response) -> str:
     # gateways (Cloudflare 502, nginx 504) return raw HTML, which is noise in the UI.
     try:
         err = r.json().get("error", {})
-        return err.get("message") or json.dumps(err)[:300]
+        return str(err.get("message") or json.dumps(err)[:300])
     except ValueError, AttributeError:
         text = (r.text or "").lstrip()
         if text.startswith("<") or "html" in text[:80].lower():

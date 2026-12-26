@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from importlib.metadata import entry_points
 from threading import RLock
+from typing import Protocol, cast
 
 log = logging.getLogger(__name__)
 
@@ -27,7 +28,14 @@ class _Entry[T]:
     available: bool
 
 
-class Plugins[T]:
+class Plugin(Protocol):
+    """What discovery asks of every plugin class."""
+
+    @classmethod
+    def is_available(cls) -> bool: ...
+
+
+class Plugins[T: Plugin]:
     """The plugins of one entry-point group. `kind` names them in logs and
     errors; `accepts` decides whether a loaded object is one."""
 
@@ -53,7 +61,8 @@ class Plugins[T]:
                 if not (isinstance(cls, type) and self._accepts(cls)):
                     log.warning("Entry point %r is not a %s", ep.name, self.kind)
                     continue
-                self._entries[ep.name] = _Entry(ep.name, cls, self._available(ep.name, cls))
+                kind = cast("type[T]", cls)  # accepts() has just said so
+                self._entries[ep.name] = _Entry(ep.name, kind, self._available(ep.name, kind))
                 log.info(
                     "Discovered %s %r (available=%s)",
                     self.kind,
@@ -69,7 +78,7 @@ class Plugins[T]:
 
     def _available(self, name: str, cls: type[T]) -> bool:
         try:
-            return bool(cls.is_available())  # type: ignore[attr-defined]
+            return bool(cls.is_available())
         except Exception as exc:
             log.warning(
                 "%s %r is_available() raised: %s — marking unavailable",

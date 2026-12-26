@@ -3,6 +3,7 @@ list offers each role — against a scripted provider, never the network."""
 
 import asyncio
 import json
+from collections.abc import Callable
 
 import httpx
 import pytest
@@ -11,7 +12,7 @@ from home_core import llm
 from home_core.llm import THINKS, Role, claude_options, failure_text
 
 
-def _provider(monkeypatch, handler):
+def _provider(monkeypatch, handler: Callable[[httpx.Request], httpx.Response]):
     seen: list[httpx.Request] = []
 
     def record(request: httpx.Request) -> httpx.Response:
@@ -124,6 +125,7 @@ def test_the_model_list_carries_capabilities_and_each_role_gets_what_it_needs(mo
     _provider(monkeypatch, handler)
     found = asyncio.run(llm.models("anthropic", "sk-ant-test-key"))
     sonnet, haiku = found
+    assert sonnet.caps is not None
     assert "thinking.types.adaptive" in sonnet.caps
     assert "thinking.types.enabled" not in sonnet.caps
     chat = Role("chat", THINKS)
@@ -199,6 +201,7 @@ def test_an_answer_cut_off_at_max_tokens_is_a_failure_not_a_result(monkeypatch):
         llm.text_json("anthropic", "sk-ant-test-key", "claude-opus-5-5", system="s", user_text="u")
     )
     assert not r.ok
+    assert r.error is not None
     assert "stop_reason=max_tokens" in r.error
 
 
@@ -208,6 +211,7 @@ def test_a_gateway_page_is_not_shown_as_the_error(monkeypatch):
     )
     r = asyncio.run(llm.ping("anthropic", "sk-ant-test-key", "claude-opus-5-5"))
     assert not r.ok
+    assert r.error is not None
     assert "upstream gateway error" in r.error and "<html>" not in r.error
 
 

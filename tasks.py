@@ -18,12 +18,12 @@ _log = logging.getLogger(__name__)
 _TASKS: set[asyncio.Task[Any]] = set()
 
 
-def spawn(
-    coro: Coroutine[Any, Any, Any],
+def spawn[T](
+    coro: Coroutine[Any, Any, T],
     *,
     name: str | None = None,
     log: logging.Logger | None = None,
-) -> asyncio.Task[Any]:
+) -> asyncio.Task[T]:
     """Run `coro` as a supervised task; a failure is logged as an ERROR through
     `log`, naming the work by `name` (else the coroutine's). Cancellation is
     silent: that is an orderly shutdown."""

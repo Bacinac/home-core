@@ -6,6 +6,7 @@ import enum
 import json
 import uuid
 from pathlib import Path
+from typing import Any
 
 import orjson
 import pytest
@@ -39,8 +40,9 @@ def test_loads_refuses_what_is_not_json(data):
 
 
 def test_loads_refuses_a_wrong_type():
+    not_text: Any = 12
     with pytest.raises(orjson.JSONDecodeError):
-        orjson.loads(12)
+        orjson.loads(not_text)
 
 
 def test_dumps_is_compact_utf8_bytes():
