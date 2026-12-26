@@ -46,8 +46,12 @@ def found(monkeypatch):
     def entry_points(group):
         scans.append(group)
         return [
-            _EP("good", Good), _EP("flaky", Flaky), _EP("missing", Missing),
-            _EP("broken", ImportError("no module")), _EP("value", 42), _EP("other", object),
+            _EP("good", Good),
+            _EP("flaky", Flaky),
+            _EP("missing", Missing),
+            _EP("broken", ImportError("no module")),
+            _EP("value", 42),
+            _EP("other", object),
         ]
 
     monkeypatch.setattr(plugins, "entry_points", entry_points)

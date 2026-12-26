@@ -18,7 +18,9 @@ STALE_THRESHOLD_S = 30.0
 def test_health_marker_default_path_is_tmp_service():
     # No file is written by __init__ — only the path is derived from the service name.
     marker = HealthMarker("dida", "engine")
-    assert str(marker.path) == "/tmp/dida_healthy_engine", "default path is /tmp/<product>_healthy_<svc>"
+    assert str(marker.path) == "/tmp/dida_healthy_engine", (
+        "default path is /tmp/<product>_healthy_<svc>"
+    )
 
 
 def test_health_marker_touch_writes_marker_file(tmp_path):
@@ -27,8 +29,9 @@ def test_health_marker_touch_writes_marker_file(tmp_path):
     marker.touch()
     assert path.exists(), "touch() creates the liveness file"
     content = path.read_text()
-    assert f"dida_healthy service=engine pid={os.getpid()}" in content, \
+    assert f"dida_healthy service=engine pid={os.getpid()}" in content, (
         "marker records the service name and the writing process pid"
+    )
     assert content.endswith("\n"), "marker line is newline-terminated"
 
 
@@ -62,8 +65,9 @@ def test_health_marker_ensure_writes_body_only_once(tmp_path):
     # Overwrite the body out-of-band; a second touch must only bump mtime, not rewrite.
     path.write_text("MUTATED-EXTERNALLY")
     marker.touch()
-    assert path.read_text() == "MUTATED-EXTERNALLY", \
+    assert path.read_text() == "MUTATED-EXTERNALLY", (
         "_ensure() is idempotent — touch() after the first does not rewrite the body"
+    )
 
 
 def test_health_marker_run_loop_touches_then_cancels(tmp_path):
@@ -79,8 +83,9 @@ def test_health_marker_run_loop_touches_then_cancels(tmp_path):
 
     asyncio.run(main())
     assert path.exists(), "run_loop touches the file on its first iteration"
-    assert time.time() - path.stat().st_mtime < STALE_THRESHOLD_S, \
+    assert time.time() - path.stat().st_mtime < STALE_THRESHOLD_S, (
         "the mtime is fresh after the loop ran"
+    )
 
 
 def test_an_unwritable_place_does_not_stop_the_service(tmp_path):

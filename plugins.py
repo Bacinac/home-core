@@ -54,7 +54,12 @@ class Plugins[T]:
                     log.warning("Entry point %r is not a %s", ep.name, self.kind)
                     continue
                 self._entries[ep.name] = _Entry(ep.name, cls, self._available(ep.name, cls))
-                log.info("Discovered %s %r (available=%s)", self.kind, ep.name, self._entries[ep.name].available)
+                log.info(
+                    "Discovered %s %r (available=%s)",
+                    self.kind,
+                    ep.name,
+                    self._entries[ep.name].available,
+                )
             self._discovered = True
 
     def register(self, name: str, cls: type[T]) -> None:
@@ -67,7 +72,11 @@ class Plugins[T]:
             return bool(cls.is_available())  # type: ignore[attr-defined]
         except Exception as exc:
             log.warning(
-                "%s %r is_available() raised: %s — marking unavailable", self.kind, name, exc, exc_info=True
+                "%s %r is_available() raised: %s — marking unavailable",
+                self.kind,
+                name,
+                exc,
+                exc_info=True,
             )
             return False
 

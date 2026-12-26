@@ -21,7 +21,9 @@ log = logging.getLogger(__name__)
 class HealthMarker:
     """`/tmp/<product>_healthy_<service>` unless `path` says otherwise."""
 
-    def __init__(self, product: str, service: str, *, path: str | os.PathLike | None = None) -> None:
+    def __init__(
+        self, product: str, service: str, *, path: str | os.PathLike | None = None
+    ) -> None:
         self.product = product
         self.service = service
         self.path = Path(path if path is not None else f"/tmp/{product}_healthy_{service}")
@@ -32,7 +34,9 @@ class HealthMarker:
             return
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(f"{self.product}_healthy service={self.service} pid={os.getpid()}\n")
+            self.path.write_text(
+                f"{self.product}_healthy service={self.service} pid={os.getpid()}\n"
+            )
             self._ensured = True
         except OSError as e:
             log.warning("health: cannot create %s: %s", self.path, e)

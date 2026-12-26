@@ -46,9 +46,14 @@ def test_no_such_user_is_never_a_match():
 
 
 def test_round_trip_keeps_the_subject_type_the_product_parses():
-    assert decode_session_token(encode_session_token(42, _SECRET, token_version=7, ttl=_TTL), _SECRET, int) == (42, 7)
+    assert decode_session_token(
+        encode_session_token(42, _SECRET, token_version=7, ttl=_TTL), _SECRET, int
+    ) == (42, 7)
     uid = uuid4()
-    assert decode_session_token(encode_session_token(uid, _SECRET, ttl=_TTL), _SECRET, UUID) == (uid, 0)
+    assert decode_session_token(encode_session_token(uid, _SECRET, ttl=_TTL), _SECRET, UUID) == (
+        uid,
+        0,
+    )
 
 
 def test_two_sign_ins_in_one_second_are_two_tokens():
@@ -60,20 +65,30 @@ def test_wrong_secret_garbage_and_expiry_are_refused():
     raises_401(tok, "a-different-secret-of-fully-sufficient-length", int)
     raises_401("not.a.jwt", _SECRET, int)
     expired = jwt.encode(
-        {"sub": "1", "iat": int((now - timedelta(hours=2)).timestamp()),
-         "exp": int((now - timedelta(hours=1)).timestamp()), "tv": 0},
-        _SECRET, algorithm=ALGO,
+        {
+            "sub": "1",
+            "iat": int((now - timedelta(hours=2)).timestamp()),
+            "exp": int((now - timedelta(hours=1)).timestamp()),
+            "tv": 0,
+        },
+        _SECRET,
+        algorithm=ALGO,
     )
     raises_401(expired, _SECRET, int)
 
 
 def test_an_unsigned_token_is_refused():
-    none_tok = jwt.encode({"sub": "1", "exp": int((now + timedelta(hours=1)).timestamp()), "tv": 0},
-                          key="", algorithm="none")
+    none_tok = jwt.encode(
+        {"sub": "1", "exp": int((now + timedelta(hours=1)).timestamp()), "tv": 0},
+        key="",
+        algorithm="none",
+    )
     raises_401(none_tok, _SECRET, int)
 
 
 def test_a_missing_or_foreign_subject_is_refused():
-    no_sub = jwt.encode({"exp": int((now + timedelta(hours=1)).timestamp()), "tv": 0}, _SECRET, algorithm=ALGO)
+    no_sub = jwt.encode(
+        {"exp": int((now + timedelta(hours=1)).timestamp()), "tv": 0}, _SECRET, algorithm=ALGO
+    )
     raises_401(no_sub, _SECRET, int)
     raises_401(encode_session_token(uuid4(), _SECRET, ttl=_TTL), _SECRET, int)

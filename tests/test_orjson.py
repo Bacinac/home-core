@@ -17,8 +17,15 @@ def test_the_import_is_ours_and_the_compiled_one_is_not_locked():
     assert 'name = "orjson"' not in (root / "uv.lock").read_text()
 
 
-@pytest.mark.parametrize("data", [b'{"a":[1,2.5,null,true]}', bytearray(b'{"a":[1,2.5,null,true]}'),
-                                  memoryview(b'{"a":[1,2.5,null,true]}'), '{"a":[1,2.5,null,true]}'])
+@pytest.mark.parametrize(
+    "data",
+    [
+        b'{"a":[1,2.5,null,true]}',
+        bytearray(b'{"a":[1,2.5,null,true]}'),
+        memoryview(b'{"a":[1,2.5,null,true]}'),
+        '{"a":[1,2.5,null,true]}',
+    ],
+)
 def test_loads_reads_every_input_type(data):
     assert orjson.loads(data) == {"a": [1, 2.5, None, True]}
 
@@ -37,7 +44,10 @@ def test_loads_refuses_a_wrong_type():
 
 
 def test_dumps_is_compact_utf8_bytes():
-    assert orjson.dumps({"a": "č", "b": [1, 1.5, None, False]}) == '{"a":"č","b":[1,1.5,null,false]}'.encode()
+    assert (
+        orjson.dumps({"a": "č", "b": [1, 1.5, None, False]})
+        == '{"a":"č","b":[1,1.5,null,false]}'.encode()
+    )
 
 
 def test_dumps_native_types():
@@ -58,9 +68,13 @@ def test_dumps_native_types():
         "point": Point(3),
     }
     assert json.loads(orjson.dumps(value)) == {
-        "at": "2026-12-11T13:00:05.000250+00:00", "naive": "2026-12-11T13:00:05",
-        "day": "2026-12-11", "time": "13:00:05",
-        "id": "00000000-0000-0000-0000-000000000001", "colour": "red", "point": {"x": 3},
+        "at": "2026-12-11T13:00:05.000250+00:00",
+        "naive": "2026-12-11T13:00:05",
+        "day": "2026-12-11",
+        "time": "13:00:05",
+        "id": "00000000-0000-0000-0000-000000000001",
+        "colour": "red",
+        "point": {"x": 3},
     }
     options = orjson.OPT_UTC_Z | orjson.OPT_NAIVE_UTC | orjson.OPT_OMIT_MICROSECONDS
     assert json.loads(orjson.dumps(value, option=options))["at"] == "2026-12-11T13:00:05Z"
@@ -73,7 +87,10 @@ def test_dumps_options():
     assert orjson.dumps([], option=orjson.OPT_APPEND_NEWLINE) == b"[]\n"
     keys = {1: "int", uuid.UUID(int=2): "uuid", dt.date(2026, 1, 2): "date"}
     assert json.loads(orjson.dumps(keys, option=orjson.OPT_NON_STR_KEYS)) == {
-        "1": "int", "00000000-0000-0000-0000-000000000002": "uuid", "2026-01-02": "date"}
+        "1": "int",
+        "00000000-0000-0000-0000-000000000002": "uuid",
+        "2026-01-02": "date",
+    }
 
 
 def test_dumps_default_is_called_for_an_unknown_type():

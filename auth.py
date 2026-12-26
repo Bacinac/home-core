@@ -73,7 +73,9 @@ def load_or_create_secret(state_dir: Path, env: str) -> str:
     return key
 
 
-def encode_session_token(sub: object, secret: str, *, token_version: int = 0, ttl: timedelta) -> str:
+def encode_session_token(
+    sub: object, secret: str, *, token_version: int = 0, ttl: timedelta
+) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": str(sub),
@@ -96,7 +98,7 @@ def decode_session_token[T](token: str, secret: str, parse: Callable[[str], T]) 
         raise HTTPException(401, "invalid session") from None
     try:
         sub = parse(payload["sub"])
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         raise HTTPException(401, "malformed session token") from None
     return sub, int(payload.get("tv", 0))
 

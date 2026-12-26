@@ -156,14 +156,18 @@ class LoginLimits:
         ip = client_ip(request, self.trusted)
         if not self.per_client.take(ip):
             log.warning("rate limit: login attempts exhausted for %s", ip)
-            raise HTTPException(429, "too many login attempts; try again in a few seconds", headers=_RETRY_AFTER)
+            raise HTTPException(
+                429, "too many login attempts; try again in a few seconds", headers=_RETRY_AFTER
+            )
 
     def enforce_account(self, username: str) -> None:
         """Called once the body is parsed, before the password is verified."""
         key = username.strip().lower()
         if key and not self.per_account.take(key):
             log.warning("rate limit: login attempts exhausted for user %r", key)
-            raise HTTPException(429, "too many login attempts; try again in a few seconds", headers=_RETRY_AFTER)
+            raise HTTPException(
+                429, "too many login attempts; try again in a few seconds", headers=_RETRY_AFTER
+            )
 
     def clear(self) -> None:
         self.per_client.clear()

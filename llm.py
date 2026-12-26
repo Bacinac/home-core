@@ -129,7 +129,10 @@ def claude_options(
     `effort`; without it the model thinks as little as it can. `schema` asks for
     a structured answer."""
     if think:
-        opts: dict[str, Any] = {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
+        opts: dict[str, Any] = {
+            "thinking": {"type": "adaptive"},
+            "output_config": {"effort": effort},
+        }
     else:
         opts = copy.deepcopy(_THINKING_OFF.get(model, {}))
     if schema is not None:
@@ -156,7 +159,7 @@ def _error_detail(r: httpx.Response) -> str:
     try:
         err = r.json().get("error", {})
         return err.get("message") or json.dumps(err)[:300]
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         text = (r.text or "").lstrip()
         if text.startswith("<") or "html" in text[:80].lower():
             return "upstream gateway error"
@@ -186,7 +189,9 @@ async def _anthropic_models(api_key: str) -> list[ProviderModel]:
             while True:
                 r = await client.get(ANTHROPIC_MODELS_URL, headers=headers, params=params)
                 if r.status_code != 200:
-                    raise ProviderModelsError(failure_text("anthropic", r.status_code, _error_detail(r)))
+                    raise ProviderModelsError(
+                        failure_text("anthropic", r.status_code, _error_detail(r))
+                    )
                 body = r.json()
                 for m in body["data"]:
                     caps = frozenset(_supported(m["capabilities"]))
@@ -254,20 +259,26 @@ async def ping(provider: str, api_key: str, model: str) -> CallResult:
     if provider == "anthropic":
         # Current Claude models think before answering and the thinking counts
         # against max_tokens; with 8 the ping stops at max_tokens on a valid key.
-        return await _anthropic_call(api_key, {
-            "model": model,
-            "max_tokens": 1024,
-            "messages": [{"role": "user", "content": _PING}],
-            **claude_options(model, think=False),
-        })
+        return await _anthropic_call(
+            api_key,
+            {
+                "model": model,
+                "max_tokens": 1024,
+                "messages": [{"role": "user", "content": _PING}],
+                **claude_options(model, think=False),
+            },
+        )
     if provider == "openai":
         # The budget covers internal reasoning too: with 8, a reasoning model burns
         # it all before any visible text and fails with finish_reason=length.
-        return await _openai_call(api_key, {
-            "model": model,
-            "max_completion_tokens": 1024,
-            "messages": [{"role": "user", "content": _PING}],
-        })
+        return await _openai_call(
+            api_key,
+            {
+                "model": model,
+                "max_completion_tokens": 1024,
+                "messages": [{"role": "user", "content": _PING}],
+            },
+        )
     raise ValueError(f"unsupported provider: {provider!r}")
 
 
@@ -277,22 +288,30 @@ async def text_json(
     """One question about text that the model answers in JSON. Skipping an image
     where the task is numbers keeps the model on the numbers."""
     if provider == "anthropic":
-        return await _anthropic_call(api_key, {
-            "model": model,
-            "max_tokens": max_tokens,
-            "system": system,
-            "messages": [{"role": "user", "content": [{"type": "text", "text": user_text}]}],
-        }, http_timeout_s=60)
+        return await _anthropic_call(
+            api_key,
+            {
+                "model": model,
+                "max_tokens": max_tokens,
+                "system": system,
+                "messages": [{"role": "user", "content": [{"type": "text", "text": user_text}]}],
+            },
+            http_timeout_s=60,
+        )
     if provider == "openai":
-        return await _openai_call(api_key, {
-            "model": model,
-            "max_completion_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user_text},
-            ],
-        }, http_timeout_s=60)
+        return await _openai_call(
+            api_key,
+            {
+                "model": model,
+                "max_completion_tokens": max_tokens,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user_text},
+                ],
+            },
+            http_timeout_s=60,
+        )
     raise ValueError(f"unsupported provider: {provider!r}")
 
 
@@ -311,28 +330,54 @@ async def vision_json(
     model room to think before the visible answer."""
     b64 = base64.standard_b64encode(image_jpeg).decode("ascii")
     if provider == "anthropic":
-        return await _anthropic_call(api_key, {
-            "model": model,
-            "max_tokens": max_tokens,
-            "system": system,
-            "messages": [{"role": "user", "content": [
-                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}},
-                {"type": "text", "text": user_text},
-            ]}],
-        }, http_timeout_s=90)
+        return await _anthropic_call(
+            api_key,
+            {
+                "model": model,
+                "max_tokens": max_tokens,
+                "system": system,
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image",
+                                "source": {
+                                    "type": "base64",
+                                    "media_type": "image/jpeg",
+                                    "data": b64,
+                                },
+                            },
+                            {"type": "text", "text": user_text},
+                        ],
+                    }
+                ],
+            },
+            http_timeout_s=90,
+        )
     if provider == "openai":
-        return await _openai_call(api_key, {
-            "model": model,
-            "max_completion_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": [
-                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-                    {"type": "text", "text": user_text},
-                ]},
-            ],
-        }, http_timeout_s=180)
+        return await _openai_call(
+            api_key,
+            {
+                "model": model,
+                "max_completion_tokens": max_tokens,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": system},
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": f"data:image/jpeg;base64,{b64}"},
+                            },
+                            {"type": "text", "text": user_text},
+                        ],
+                    },
+                ],
+            },
+            http_timeout_s=180,
+        )
     raise ValueError(f"unsupported provider: {provider!r}")
 
 
@@ -340,24 +385,31 @@ def _failed(latency_ms: int, error: str) -> CallResult:
     return CallResult(ok=False, text=None, model=None, latency_ms=latency_ms, error=error)
 
 
-async def _post(provider: str, url: str, headers: dict[str, str], payload: dict[str, Any],
-                http_timeout_s: float) -> tuple[dict[str, Any] | CallResult, int]:
+async def _post(
+    provider: str, url: str, headers: dict[str, str], payload: dict[str, Any], http_timeout_s: float
+) -> tuple[dict[str, Any] | CallResult, int]:
     start = time.monotonic()
     try:
         async with _client(http_timeout_s) as client:
             r = await client.post(url, headers=headers, json=payload)
     except httpx.HTTPError as e:
-        return _failed(int((time.monotonic() - start) * 1000), failure_text(provider, None, _network(e))), 0
+        return _failed(
+            int((time.monotonic() - start) * 1000), failure_text(provider, None, _network(e))
+        ), 0
     latency_ms = int((time.monotonic() - start) * 1000)
     if r.status_code != 200:
-        return _failed(latency_ms, failure_text(provider, r.status_code, _error_detail(r))), latency_ms
+        return _failed(
+            latency_ms, failure_text(provider, r.status_code, _error_detail(r))
+        ), latency_ms
     try:
         return r.json(), latency_ms
     except ValueError:
         return _failed(latency_ms, f"non-JSON response from {PROVIDER_NAMES[provider]}"), latency_ms
 
 
-async def _anthropic_call(api_key: str, payload: dict[str, Any], *, http_timeout_s: float = 30) -> CallResult:
+async def _anthropic_call(
+    api_key: str, payload: dict[str, Any], *, http_timeout_s: float = 30
+) -> CallResult:
     headers = {
         "x-api-key": api_key,
         "anthropic-version": ANTHROPIC_VERSION,
@@ -391,7 +443,9 @@ async def _anthropic_call(api_key: str, payload: dict[str, Any], *, http_timeout
     )
 
 
-async def _openai_call(api_key: str, payload: dict[str, Any], *, http_timeout_s: float = 30) -> CallResult:
+async def _openai_call(
+    api_key: str, payload: dict[str, Any], *, http_timeout_s: float = 30
+) -> CallResult:
     headers = {"authorization": f"Bearer {api_key}", "content-type": "application/json"}
     body, latency_ms = await _post("openai", OPENAI_URL, headers, payload, http_timeout_s)
     if isinstance(body, CallResult):
@@ -406,7 +460,9 @@ async def _openai_call(api_key: str, payload: dict[str, Any], *, http_timeout_s:
             text = content.strip()
         elif isinstance(content, list):
             text = "".join(
-                p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text"
+                p.get("text", "")
+                for p in content
+                if isinstance(p, dict) and p.get("type") == "text"
             ).strip()
     usage = body.get("usage") or {}
     if not text and finish_reason == "length":
@@ -500,12 +556,14 @@ class AiSettings:
 
     async def get(self, provider: str) -> Setting | None:
         row = await self.pool.fetchrow(
-            f"SELECT {_COLUMNS} FROM ai_settings WHERE provider = $1", provider  # noqa: S608
+            f"SELECT {_COLUMNS} FROM ai_settings WHERE provider = $1",  # noqa: S608
+            provider,
         )
         return self._setting(row) if row else None
 
-    async def put(self, provider: str, *, api_key: str | None, enabled: bool,
-                  models: dict[str, str]) -> Setting:
+    async def put(
+        self, provider: str, *, api_key: str | None, enabled: bool, models: dict[str, str]
+    ) -> Setting:
         """`api_key` None keeps the stored key; a new row must bring one."""
         # The stored key is looked up in the VALUES, not left to the conflict
         # branch: NOT NULL is checked before ON CONFLICT is.
@@ -521,17 +579,22 @@ class AiSettings:
                 updated_at = now()
             RETURNING {_COLUMNS}
             """,  # noqa: S608
-            provider, self._encrypt(api_key) if api_key else None, enabled, json.dumps(models),
+            provider,
+            self._encrypt(api_key) if api_key else None,
+            enabled,
+            json.dumps(models),
         )
         return self._setting(row)
 
     async def delete(self, provider: str) -> bool:
-        return not (await self.pool.execute(
-            "DELETE FROM ai_settings WHERE provider = $1", provider
-        )).endswith(" 0")
+        return not (
+            await self.pool.execute("DELETE FROM ai_settings WHERE provider = $1", provider)
+        ).endswith(" 0")
 
     async def touch(self, provider: str) -> None:
-        await self.pool.execute("UPDATE ai_settings SET last_used_at = now() WHERE provider = $1", provider)
+        await self.pool.execute(
+            "UPDATE ai_settings SET last_used_at = now() WHERE provider = $1", provider
+        )
 
     async def pick(self, role: str, provider: str | None = None) -> Pick:
         """The provider, key and model a call in `role` goes to: `provider` if
@@ -542,13 +605,19 @@ class AiSettings:
                 continue
             name = PROVIDER_NAMES.get(p, p)
             if s.api_key is None:
-                raise AiNotConfigured(f"the stored {name} key will not decrypt — enter it again in Settings → AI")
+                raise AiNotConfigured(
+                    f"the stored {name} key will not decrypt — enter it again in Settings → AI"
+                )
             model = s.models.get(role)
             if not model:
-                raise AiNotConfigured(f"no {name} model is chosen for {role} — choose one in Settings → AI")
+                raise AiNotConfigured(
+                    f"no {name} model is chosen for {role} — choose one in Settings → AI"
+                )
             return Pick(p, s.api_key, model)
         if provider:
-            raise AiNotConfigured(f"{PROVIDER_NAMES.get(provider, provider)} is not configured — open Settings → AI")
+            raise AiNotConfigured(
+                f"{PROVIDER_NAMES.get(provider, provider)} is not configured — open Settings → AI"
+            )
         raise AiNotConfigured("no AI provider is configured — open Settings → AI")
 
 
@@ -641,8 +710,11 @@ async def _key_for(settings: AiSettings, provider: str, typed: str | None) -> st
     if s is None:
         raise HTTPException(400, "no stored key; pass api_key")
     if s.api_key is None:
-        raise HTTPException(400, f"the stored {PROVIDER_NAMES.get(provider, provider)} key "
-                                 "will not decrypt — enter it again")
+        raise HTTPException(
+            400,
+            f"the stored {PROVIDER_NAMES.get(provider, provider)} key "
+            "will not decrypt — enter it again",
+        )
     return s.api_key
 
 
@@ -682,7 +754,9 @@ async def _test(settings: AiSettings, body: TestIn) -> TestOut:
     results = []
     for model in wanted:
         r = await ping(body.provider, key, model)
-        results.append(TestResult(model=r.model or model, ok=r.ok, latency_ms=r.latency_ms, error=r.error))
+        results.append(
+            TestResult(model=r.model or model, ok=r.ok, latency_ms=r.latency_ms, error=r.error)
+        )
     ok = all(r.ok for r in results)
     if ok and not body.api_key:
         await settings.touch(body.provider)

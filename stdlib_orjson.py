@@ -35,8 +35,15 @@ OPT_PASSTHROUGH_DATACLASS = 1 << 11
 OPT_SERIALIZE_DATACLASS = 0
 OPT_SERIALIZE_UUID = 0
 
-_IMPLEMENTED = (OPT_INDENT_2 | OPT_NAIVE_UTC | OPT_NON_STR_KEYS | OPT_OMIT_MICROSECONDS
-                | OPT_SORT_KEYS | OPT_UTC_Z | OPT_APPEND_NEWLINE)
+_IMPLEMENTED = (
+    OPT_INDENT_2
+    | OPT_NAIVE_UTC
+    | OPT_NON_STR_KEYS
+    | OPT_OMIT_MICROSECONDS
+    | OPT_SORT_KEYS
+    | OPT_UTC_Z
+    | OPT_APPEND_NEWLINE
+)
 
 
 class JSONDecodeError(json.JSONDecodeError):
@@ -123,12 +130,14 @@ def _with_plain_keys(value: Any, option: int, default: Callable[[Any], Any] | No
     return _with_plain_keys(_native(value, option, default), option, default)
 
 
-def dumps(obj: Any, /, default: Callable[[Any], Any] | None = None,
-          option: int | None = None) -> bytes:
+def dumps(
+    obj: Any, /, default: Callable[[Any], Any] | None = None, option: int | None = None
+) -> bytes:
     option = option or 0
     if option & ~_IMPLEMENTED:
-        raise JSONEncodeError(f"option {option & ~_IMPLEMENTED:#x} is not implemented "
-                              "by the json-backed orjson")
+        raise JSONEncodeError(
+            f"option {option & ~_IMPLEMENTED:#x} is not implemented by the json-backed orjson"
+        )
     if option & OPT_NON_STR_KEYS:
         obj = _with_plain_keys(obj, option, default)
     try:
